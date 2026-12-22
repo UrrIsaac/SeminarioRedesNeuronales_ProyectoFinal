@@ -70,10 +70,32 @@ def mostrar_fuentes(fuentes):
             st.markdown(f"**{f['fuente']}**")
             st.caption(f["texto"][:300] + ("…" if len(f["texto"]) > 300 else ""))
 
+AVATARES = {"user": "🧑‍🎓", "assistant": "💻"}
+
+
+def elegir_modo(modo, pregunta=None):
+    st.session_state.modo = modo
+    if pregunta:
+        st.session_state.auto_pregunta = pregunta
+
+
+def bienvenida():
+    st.subheader("¿Cómo quieres empezar?")
+    opciones = [
+        ("Explicar", "Ver qué es BFS", "¿Qué es BFS y cuándo lo uso?"),
+        ("Pistas", "Usar pistas", None),
+        ("Depurar", "Depurar mi código", None),
+    ]
+    for columna, (modo, boton, pregunta) in zip(st.columns(3), opciones):
+        with columna.container(border=True):
+            st.markdown(f"### {tutor.MODOS[modo]['icono']} {modo}")
+            st.write(tutor.MODOS[modo]["descripcion"])
+            st.button(boton, key=f"inicio_{modo}", on_click=elegir_modo,
+                      args=(modo, pregunta), width="stretch")
 
 def vista_chat(modo):
     for i, m in enumerate(st.session_state.mensajes):
-        with st.chat_message(m["rol"]):
+        with st.chat_message(m["rol"], avatar=AVATARES[m["rol"]]):
             st.markdown(m["texto"])
             mostrar_fuentes(m.get("fuentes"))
             for clave in m.get("sugerencias", []):
@@ -85,13 +107,15 @@ def vista_chat(modo):
 
     pregunta = st.chat_input("Escribe tu pregunta, pega tu código o describe tu problema...")
     pregunta = pregunta or st.session_state.pop("auto_pregunta", None)
-    if not pregunta:
+        if not pregunta:
+        if not st.session_state.mensajes:
+            bienvenida()
         return
 
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARES["user"]):
         st.markdown(pregunta)
     fuentes = []
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AVATARES["assistant"]):
         try:
             with st.spinner("Buscando en tu material..."):
                 prompt, config, fuentes = tutor.preparar(
@@ -156,8 +180,12 @@ def vista_codigo():
 
 
 # --- Interfaz ---
-st.title("💻 Tutor de programación")
-st.caption("Sube tu material y pregunta. Te explico y te guío, pero no te hago la tarea.")
+st.markdown("""
+<div style="background:#3D3BB3;color:#fff;padding:1.4rem 1.6rem;border-radius:14px;margin-bottom:1rem">
+  <div style="font-size:1.9rem;font-weight:700">💻 Tutor de programación</div>
+  <div>Sube tu material y pregunta. Te explico y te guío, pero no te hago la tarea.</div>
+</div>
+""", unsafe_allow_html=True)
 
 if not tutor.API_KEY:
     st.error("Falta la clave GEMINI_API_KEY. Créala en .env (mira .env.example).")
@@ -167,7 +195,7 @@ material = st.session_state.material
 
 with st.sidebar:
     st.header("🎛️ Modo")
-    modo = st.radio("¿Qué necesitas?", list(tutor.MODOS),
+        modo = st.radio("¿Qué necesitas?", list(tutor.MODOS), key="modo",
                     format_func=lambda m: f"{tutor.MODOS[m]['icono']} {m}")
     st.caption(tutor.MODOS[modo]["descripcion"])
     if modo == "Pistas":
