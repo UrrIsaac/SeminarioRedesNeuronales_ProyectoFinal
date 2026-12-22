@@ -239,7 +239,8 @@ if vista == VISTAS[0]:
 elif vista == VISTAS[1]:
     vista_animaciones()
 else:
-    vista_codigo()"""
+    vista_codigo()
+"""
 Interfaz web del tutor de programación (Streamlit).
 La lógica está en tutor.py, visualizaciones.py y visual_html.py.
 """
