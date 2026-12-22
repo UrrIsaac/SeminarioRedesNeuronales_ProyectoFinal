@@ -195,7 +195,7 @@ material = st.session_state.material
 
 with st.sidebar:
     st.header("🎛️ Modo")
-        modo = st.radio("¿Qué necesitas?", list(tutor.MODOS), key="modo",
+    modo = st.radio("¿Qué necesitas?", list(tutor.MODOS), key="modo",
                     format_func=lambda m: f"{tutor.MODOS[m]['icono']} {m}")
     st.caption(tutor.MODOS[modo]["descripcion"])
     if modo == "Pistas":
