@@ -105,7 +105,7 @@ def vista_chat(modo):
                 st.button("🔍 Ejecutar paso a paso", key=f"c{i}",
                           on_click=abrir_codigo, args=(m["codigo"],))
 
-        pregunta = st.chat_input("Escribe tu pregunta, pega tu código o describe tu problema...")
+    pregunta = st.chat_input("Escribe tu pregunta, pega tu código o describe tu problema...")
     pregunta = pregunta or st.session_state.pop("auto_pregunta", None)
     if not pregunta:
         if not st.session_state.mensajes:
