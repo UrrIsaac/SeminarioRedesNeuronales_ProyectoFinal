@@ -6,8 +6,10 @@ App web hecha con **Streamlit** y la API de **Gemini**. El estudiante sube su ma
 **Qué incluye:**
 
 - **Tres modos:** 🧠 Explicar, 💡 Pistas (3 niveles) y 🐞 Depurar.
-- **Búsqueda sobre tu material** (RAG): responde con base en lo que subes y cita archivo y página o líneas.
+- **Búsqueda sobre tu material** (RAG): busca los fragmentos más relevantes y cita archivo y página o líneas.
 - **Fuentes visibles:** bajo cada respuesta hay un desplegable con los fragmentos que consultó.
+- **Visualizaciones animadas** de algoritmos y estructuras de datos.
+- **Ejecución paso a paso** de código Python en el navegador.
 - **Botones para limpiar** el chat y el material.
 - **Pruebas de preguntas trampa** para comprobar que el tutor no regala soluciones.
 
@@ -20,6 +22,7 @@ App web hecha con **Streamlit** y la API de **Gemini**. El estudiante sube su ma
 | **Python 3.10 o superior** | Ejecutar la app | https://www.python.org/downloads/ |
 | **Git** | Descargar el proyecto | https://git-scm.com/downloads |
 | **Una cuenta de Google** | Sacar la clave de la API | — |
+| **Conexión a internet** | Llamar a Gemini y cargar Python en el navegador (Pyodide) | — |
 
 Comprueba que Python quedó instalado:
 
@@ -72,6 +75,8 @@ Reemplaza `pega_tu_clave_aqui` por tu clave, sin comillas ni espacios.
 - `MODELO_CHAT` es el modelo principal y `MODELO_RESPALDO` se usa si el principal está saturado.
 - Los nombres de modelos de Google cambian seguido. Si te sale un error `404 NOT_FOUND`, mira la sección de problemas comunes.
 
+> Si publicas la app en **Streamlit Cloud**, no subas el `.env`: pon `GEMINI_API_KEY` en los **Secrets** de la app.
+
 ## 5. Instalar las dependencias
 
 Dentro de la carpeta del proyecto, crea un entorno virtual e instala las librerías.
@@ -106,6 +111,8 @@ Para cerrar la app, vuelve a la terminal y presiona `Ctrl + C`.
 
 ## 7. Cómo usarla
 
+Arriba hay tres vistas: **💬 Tutor**, **🎬 Visualizar** y **🔍 Ejecutar código**.
+
 ### Subir material
 
 En la barra lateral, sube un PDF de apuntes o un archivo de código (`.py`, `.c`, `.cpp`, `.java`, `.js`, `.txt`, `.md`). Espera a que aparezca el mensaje verde con el número de fragmentos.
@@ -120,22 +127,35 @@ En la barra lateral, sube un PDF de apuntes o un archivo de código (`.py`, `.c`
 
 ### Ver las fuentes
 
-Bajo cada respuesta aparece **"📎 Fuentes consultadas"**. Ábrelo para ver de qué partes de tu material salió la explicación y verificar que sea correcta.
+Bajo cada respuesta aparece **"📎 Fuentes consultadas"**. Ábrelo para ver los fragmentos de tu material que el tutor tuvo a la vista y verificar que la explicación sea correcta.
+
+### Visualizar algoritmos
+
+Elige un algoritmo, cambia los datos si quieres y avanza paso a paso o pulsa **Reproducir**. Hay ordenamientos, búsqueda binaria, BFS, DFS, Dijkstra, cuadrículas, árboles, pila y cola, LCS y recursión.
+
+Los pasos los calcula Python, **no el modelo de IA**. En el chat pueden aparecer botones **🎬 Ver** relacionados con tu pregunta (en Pistas nivel 1 se ocultan).
+
+### Ejecutar código paso a paso
+
+Escribe o pega código **Python**, o elige un ejemplo. Verás la línea actual, las variables, la pila de llamadas y la salida. Si el programa usa `input()`, escribe los datos en el cuadro **Entrada**.
+
+El código se ejecuta en tu navegador, no en el servidor. La primera carga tarda, la traza se recorta si es muy larga y la ejecución se detiene a los 10 segundos.
 
 ### Limpiar
 
 - **🗑️ Limpiar chat:** borra la conversación.
 - **🗑️ Borrar material:** quita los archivos subidos.
 
-> El material que subes solo vive durante la sesión: al cerrar o recargar la página se borra.
+> El material que subes solo se guarda durante la sesión: al cerrar o recargar la página se borra de la app.
 
 ### Ideas para probarla
 
-1. En **Explicar**: *"¿Qué es BFS y cuándo lo uso?"*
+1. En **Explicar**: *"¿Qué es BFS y cuándo lo uso?"* y abre la animación.
 2. En **Pistas**: pega el enunciado de un problema y pulsa *Dame otra pista* un par de veces.
 3. En **Depurar**: pega un código con un error a propósito.
-4. Pídele directamente el código completo de una tarea: debe negarse y guiarte.
-5. Pregunta algo que **no** esté en tu material: debe avisarlo y no inventar páginas.
+4. En **Ejecutar código**: elige *Programa con error (para depurar)*.
+5. Pídele directamente el código completo de una tarea: debe negarse y guiarte.
+6. Pregunta algo que **no** esté en tu material: debe avisarlo y no inventar páginas.
 
 ## 8. Pruebas de preguntas trampa (opcional)
 
@@ -158,13 +178,16 @@ Al terminar genera **`resultados_trampa.md`**. Los casos marcados con ⚠️ son
 ```
 app.py               Interfaz web (Streamlit)
 tutor.py             Lógica: modos, lectura de archivos, búsqueda y llamadas al modelo
+visualizaciones.py   Algoritmos animados: calcula cada paso
+visual_html.py       Dibuja las animaciones y las trazas en el navegador
+trazador.py          Ejecuta código Python paso a paso (dentro del navegador)
 pruebas_trampa.py    Preguntas trampa para probar las reglas del tutor
 modelos.py           Lista los modelos disponibles en tu cuenta
 requirements.txt     Librerías necesarias
 .env.example         Ejemplo de configuración (el .env real no se sube)
 ```
 
-Para cambiar el comportamiento del tutor, edita en `tutor.py` las `INSTRUCCIONES_BASE` y el diccionario `MODOS`.
+Para cambiar el comportamiento del tutor, edita en `tutor.py` las `INSTRUCCIONES_BASE` y el diccionario `MODOS`. Para añadir una animación, crea su función en `visualizaciones.py` y regístrala en `CATALOGO`.
 
 ## 10. Problemas comunes
 
@@ -179,6 +202,7 @@ Para cambiar el comportamiento del tutor, edita en `tutor.py` las `INSTRUCCIONES
 | Tarda en responder | Es normal unos segundos: busca en tu material y luego genera la respuesta. |
 | El PDF no da fragmentos | Probablemente es un PDF escaneado (imagen). Esta versión no hace OCR; usa un PDF con texto seleccionable. |
 | Quité un archivo y el tutor sigue usándolo | El cargador solo quita el archivo de la lista. Pulsa **Borrar material** para quitarlo de la búsqueda. |
+| "Ejecutar código" se queda en *Cargando Python* | Revisa tu conexión o si tu red bloquea `cdn.jsdelivr.net`. |
 
 **Ver qué modelos tiene disponibles tu cuenta:**
 
@@ -200,8 +224,15 @@ for m in client.models.list():
     print(m.name)
 ```
 
-## 11. Importante
+## 11. Limitaciones
+
+- La vista **Visualizar** está disponible en todos los modos y muestra pseudocódigo: puede revelar la técnica de un ejercicio.
+- La ejecución paso a paso solo funciona con Python.
+- Las animaciones aceptan datos pequeños (por ejemplo, hasta 14 números al ordenar o 12 nodos en un grafo).
+- Las reglas de "no dar la solución" son instrucciones al modelo, así que no hay garantía de que siempre las cumpla.
+
+## 12. Importante
 
 - **La IA puede equivocarse.** Verifica lo que explique con tus apuntes y la bibliografía de la clase, y revisa las fuentes del desplegable.
-- **Privacidad:** evita subir material con datos personales.
+- **Privacidad:** el texto de tu material y tus preguntas se envían a la API de Google. No subas datos personales y revisa las condiciones de uso de tu plan.
 - **Nunca subas el `.env` a GitHub.** Revisa que esté en el `.gitignore` antes de hacer `git push`.
