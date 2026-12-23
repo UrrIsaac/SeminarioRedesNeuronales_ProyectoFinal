@@ -34,7 +34,7 @@ def cliente():
     if _client is None:
         _client = genai.Client(
             api_key=API_KEY,
-            http_options=types.HttpOptions(timeout=30000),  # 30 s, en milisegundos
+            http_options=types.HttpOptions(timeout=60000),  # 60 s, en milisegundos
         )
     return _client
 
@@ -240,6 +240,35 @@ def preparar(pregunta, historial, modo, nivel, material=None):
     return prompt, config, fragmentos
 
 
+INSTRUCCIONES_REVISION = """Ahora revisas el código que el estudiante escribe en el editor.
+No lo has ejecutado: no afirmes qué imprime si no estás seguro.
+Responde con estas partes:
+- Lo que está bien (una o dos frases).
+- Qué revisar: máximo 3 puntos, del más grave al menos grave. En cada uno di el
+  número de línea, qué problema hay y por qué, y da una pista para arreglarlo.
+- Una pregunta corta para que dé el siguiente paso.
+Si no encuentras problemas, dilo y sugiere un caso de prueba límite.
+No escribas el código corregido."""
+
+
+def preparar_revision(codigo, entrada="", material=None):
+    """Arma el prompt para revisar el código del editor.
+    Devuelve (prompt, config, fragmentos)."""
+    fragmentos = material.buscar(codigo) if material else []
+    contexto = "\n\n".join(f"[{f['fuente']}]\n{f['texto']}" for f in fragmentos)
+    numerado = "\n".join(f"{n}: {linea}" for n, linea in enumerate(codigo.splitlines(), 1))
+    prompt = (
+        f"MATERIAL DEL ESTUDIANTE:\n{contexto or '(Sin material.)'}\n\n"
+        f"CÓDIGO EN PYTHON (con números de línea):\n{numerado}\n\n"
+        f"ENTRADA DE PRUEBA:\n{entrada or '(ninguna)'}"
+    )
+    config = types.GenerateContentConfig(
+        system_instruction=INSTRUCCIONES_BASE + "\n\n" + INSTRUCCIONES_REVISION,
+        temperature=0.2,
+    )
+    return prompt, config, fragmentos
+
+
 def generar_stream(prompt, config, intentos=3):
     """Entrega la respuesta por trozos. Si falla ANTES de empezar a escribir,
     reintenta o pasa al modelo de respaldo."""
@@ -265,6 +294,12 @@ def generar_stream(prompt, config, intentos=3):
                 if e.code == 404:
                     break
                 raise
+            except Exception as e:
+                # Se acabó el tiempo de espera: pasamos al siguiente modelo
+                if empezo or "timed out" not in str(e).lower():
+                    raise
+                ultimo_error = e
+                break
     raise ultimo_error
 
 

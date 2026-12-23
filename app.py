@@ -168,6 +168,27 @@ def cargar_ejemplo():
     st.session_state.editor = vis.EJEMPLOS_CODIGO.get(st.session_state.ejemplo, "")
 
 
+def revision_ia(codigo, entrada):
+    previa = st.session_state.get("revision")
+    if st.button("🤖 Revisar con IA", type="primary", disabled=not codigo.strip()):
+        st.session_state.pop("revision", None)
+        try:
+            with st.spinner("Revisando tu código..."):
+                prompt, config, fuentes = tutor.preparar_revision(
+                    codigo, entrada, st.session_state.material)
+                texto = st.write_stream(tutor.generar_stream(prompt, config))
+            mostrar_fuentes(fuentes)
+            st.session_state.revision = {"codigo": codigo, "texto": texto, "fuentes": fuentes}
+        except Exception as e:
+            st.error(f"No pude revisar el código. Intenta en un minuto. Detalle: {e}")
+    elif previa:
+        with st.container(border=True):
+            if previa["codigo"] != codigo:
+                st.info("Cambiaste el código: pulsa «Revisar con IA» para actualizar.")
+            st.markdown(previa["texto"])
+            mostrar_fuentes(previa["fuentes"])
+
+
 def vista_codigo():
     # Streamlit olvida los widgets ocultos: guardamos una copia en codigo y entrada.
     st.session_state.setdefault("editor", st.session_state.codigo)
@@ -177,6 +198,7 @@ def vista_codigo():
     codigo = st.text_area("Tu código en Python", key="editor", height=220)
     entrada = st.text_area("Entrada (para input())", key="editor_entrada")
     st.session_state.codigo, st.session_state.entrada = codigo, entrada
+    revision_ia(codigo, entrada)
     if codigo.strip():
         visual_html.mostrar_traza(codigo, entrada)
 
